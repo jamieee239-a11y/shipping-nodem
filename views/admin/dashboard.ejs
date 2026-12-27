@@ -1,0 +1,106 @@
+<%
+  const statusStyles = {
+    Pending: 'bg-slate-100 text-slate-700',
+    'Label created': 'bg-slate-100 text-slate-700',
+    Packed: 'bg-slate-100 text-slate-700',
+    'Picked up': 'bg-blue-100 text-blue-800',
+    'In transit': 'bg-amber-100 text-amber-800',
+    'Arrived at hub': 'bg-indigo-100 text-indigo-800',
+    'Out for delivery': 'bg-blue-100 text-blue-800',
+    Delivered: 'bg-emerald-100 text-emerald-800',
+    Exception: 'bg-rose-100 text-rose-800',
+    Cancelled: 'bg-neutral-100 text-neutral-700',
+  };
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %> | ShopTrack</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <%- include('partials/sidebar', { activePage }) %>
+  <main class="mx-auto max-w-7xl px-5 py-7 md:ml-64 md:px-8 md:py-10">
+    <header class="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="text-sm text-slate-500">Operations overview</p>
+        <h1 class="mt-1 text-3xl font-semibold tracking-tight">Dashboard</h1>
+      </div>
+      <a href="/admin/shipments/new" class="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800">
+        Create shipment
+      </a>
+    </header>
+
+    <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <article class="rounded-2xl border border-slate-200 bg-white p-5">
+        <p class="text-sm text-slate-500">Total shipments</p>
+        <p class="mt-2 text-3xl font-semibold"><%= totalShipments %></p>
+      </article>
+      <article class="rounded-2xl border border-slate-200 bg-white p-5">
+        <p class="text-sm text-slate-500">In transit</p>
+        <p class="mt-2 text-3xl font-semibold"><%= statusCounts['In transit'] || 0 %></p>
+      </article>
+      <article class="rounded-2xl border border-slate-200 bg-white p-5">
+        <p class="text-sm text-slate-500">Out for delivery</p>
+        <p class="mt-2 text-3xl font-semibold"><%= statusCounts['Out for delivery'] || 0 %></p>
+      </article>
+      <article class="rounded-2xl border border-slate-200 bg-white p-5">
+        <p class="text-sm text-slate-500">Shipments with fees due</p>
+        <p class="mt-2 text-3xl font-semibold"><%= shipmentsWithFeesDue %></p>
+      </article>
+    </section>
+
+    <section class="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(280px,0.7fr)]">
+      <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+        <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+          <h2 class="font-semibold">Recently updated</h2>
+          <a href="/admin/shipments" class="text-sm font-medium text-blue-700 hover:text-blue-900">All shipments</a>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[600px] text-left text-sm">
+            <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <tr>
+                <th class="px-5 py-3 font-medium">Tracking code</th>
+                <th class="px-5 py-3 font-medium">Receiver</th>
+                <th class="px-5 py-3 font-medium">Status</th>
+                <th class="px-5 py-3 font-medium">Updated</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <% if (recentShipments.length === 0) { %>
+                <tr><td colspan="4" class="px-5 py-8 text-center text-slate-500">No shipments yet.</td></tr>
+              <% } %>
+              <% recentShipments.forEach((shipment) => { %>
+                <tr>
+                  <td class="px-5 py-4">
+                    <a href="/admin/shipments/<%= shipment._id %>/edit" class="font-medium text-blue-700 hover:underline"><%= shipment.trackingCode %></a>
+                  </td>
+                  <td class="px-5 py-4"><%= shipment.receiver.name %></td>
+                  <td class="px-5 py-4">
+                    <span class="rounded-full px-2.5 py-1 text-xs font-medium <%= statusStyles[shipment.status] || 'bg-slate-100 text-slate-700' %>"><%= shipment.status %></span>
+                  </td>
+                  <td class="px-5 py-4 text-slate-500"><%= new Date(shipment.updatedAt).toLocaleDateString() %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-200 bg-white p-5">
+        <h2 class="font-semibold">Shipment status</h2>
+        <ul class="mt-4 space-y-3">
+          <% Object.entries(statusCounts).forEach(([status, count]) => { %>
+            <li class="flex items-center justify-between gap-3 text-sm">
+              <span class="text-slate-600"><%= status %></span>
+              <span class="font-semibold"><%= count %></span>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

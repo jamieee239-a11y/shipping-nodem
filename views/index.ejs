@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopTrack — Shop & Track Your Orders</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            accent: '#3371B8',
+            surface: '#161618',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #ffffff;
+      -webkit-font-smoothing: antialiased;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+    }
+
+    /* Sticky / Fixed Polymorphic Header */
+    #siteHeader {
+      transition:
+        background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        backdrop-filter 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        -webkit-backdrop-filter 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      border-bottom: 1px solid transparent;
+    }
+    #siteHeader .header-inner {
+      transition:
+        max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #siteHeader .brand-link,
+    #siteHeader .header-nav,
+    #siteHeader .header-cta,
+    #siteHeader #menuBtn {
+      transition:
+        color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Polymorphic state on scroll */
+    #siteHeader.is-polymorphic {
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-bottom-color: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.14);
+    }
+    #siteHeader.is-polymorphic .header-inner {
+      padding-top: 0.75rem;
+      padding-bottom: 0.75rem;
+    }
+    #siteHeader.is-polymorphic .brand-link {
+      color: #171717;
+    }
+    #siteHeader.is-polymorphic .brand-badge {
+      background: rgba(255, 255, 255, 0.72);
+      border-color: rgba(23, 23, 23, 0.1);
+      color: #171717;
+    }
+    #siteHeader.is-polymorphic .header-nav {
+      background: rgba(255, 255, 255, 0.55);
+      border-color: rgba(23, 23, 23, 0.08);
+      color: #404040;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+    #siteHeader.is-polymorphic .header-nav a:hover {
+      color: #171717;
+    }
+    #siteHeader.is-polymorphic .header-cta {
+      background: #161618;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(22, 22, 24, 0.18);
+    }
+    #siteHeader.is-polymorphic #menuBtn {
+      background: rgba(255, 255, 255, 0.72);
+      border-color: rgba(23, 23, 23, 0.12);
+      color: #171717;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.35s ease forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cookie gesture sheet */
+    #cookieBanner {
+      touch-action: none;
+      transition:
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.32s ease;
+    }
+    #cookieBanner.is-dragging {
+      transition: none;
+    }
+
+    /* Scroll reveal animations */
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: var(--reveal-delay, 0ms);
+      will-change: opacity, transform;
+    }
+    [data-reveal="scale"] {
+      transform: translateY(16px) scale(0.97);
+    }
+    [data-reveal].is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      #siteHeader,
+      #siteHeader *,
+      #cookieBanner {
+        transition: none !important;
+      }
+      [data-reveal] {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+      .fade-in { animation: none; }
+    }
+
+    .faq-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease, opacity 0.3s ease;
+      opacity: 0;
+    }
+    .faq-item.open .faq-content {
+      max-height: 200px;
+      opacity: 1;
+    }
+    .faq-item.open .faq-icon {
+      transform: rotate(45deg);
+    }
+  </style>
+</head>
+<body class="text-neutral-900 overflow-x-hidden">
+
+  <!-- FIXED POLYMORPHIC HEADER -->
+  <header id="siteHeader" class="fixed top-0 inset-x-0 z-40 w-full">
+    <div class="header-inner max-w-7xl mx-auto flex items-center justify-between px-5 sm:px-8 lg:px-12 pt-5 sm:pt-6 pb-4">
+      <a href="/" class="brand-link flex items-center gap-2.5 text-white">
+        <div class="brand-badge w-8 h-8 rounded-full glass flex items-center justify-center transition-colors duration-300">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <path d="M3 6h18M16 10a4 4 0 0 1-8 0" />
+          </svg>
+        </div>
+        <span class="text-base sm:text-lg font-normal tracking-tight">Shop<span class="font-medium">Track</span></span>
+      </a>
+
+      <nav class="header-nav hidden md:flex items-center gap-7 glass rounded-full px-7 py-2.5 text-[13px] font-light text-white/90">
+        <a href="#how-it-works" class="hover:text-white transition">How it works</a>
+        <a href="#categories" class="hover:text-white transition">Shop</a>
+        <a href="#features" class="hover:text-white transition">Perks</a>
+        <a href="#faq" class="hover:text-white transition">Help</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <a href="#top" class="header-cta hidden sm:inline-flex items-center gap-2 bg-white text-neutral-900 rounded-full px-5 py-2.5 text-[13px] font-normal hover:opacity-90 transition">
+          <span>Track order</span>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
+        </a>
+        <button id="menuBtn" aria-label="Toggle menu" class="md:hidden glass rounded-full w-10 h-10 flex items-center justify-center text-white">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu -->
+    <div id="mobileMenu" class="hidden md:hidden mx-5 mb-4 glass rounded-2xl p-4 text-white text-sm font-light space-y-3">
+      <a href="#how-it-works" class="block hover:opacity-80">How it works</a>
+      <a href="#categories" class="block hover:opacity-80">Shop</a>
+      <a href="#features" class="block hover:opacity-80">Perks</a>
+      <a href="#faq" class="block hover:opacity-80">Help</a>
+      <a href="#top" class="inline-flex items-center gap-2 bg-white text-neutral-900 rounded-full px-4 py-2 text-xs font-normal mt-1">
+        Track order
+        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <!-- HERO (Full Viewport Width & Screen Height) -->
+  <section id="top" class="relative w-full min-h-[85vh] lg:min-h-[90vh] flex flex-col justify-end overflow-hidden pt-24">
+    <img
+      src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1800&q=80"
+      alt="Online shopping lifestyle"
+      class="absolute inset-0 w-full h-full object-cover"
+    />
+    <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-900/55 to-slate-900/15"></div>
+    <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/35"></div>
+
+    <!-- Hero Content -->
+    <div class="relative z-10 w-full">
+      <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-end justify-between gap-10 px-5 sm:px-8 lg:px-12 py-12 sm:py-16">
+        <div class="max-w-xl text-white w-full fade-in">
+          <h1 class="text-4xl sm:text-5xl lg:text-6xl font-light leading-[1.08] tracking-tight">
+            Shop everything,<br />track every package
+          </h1>
+          <p class="mt-4 sm:mt-5 text-sm sm:text-base font-light text-white/80 max-w-md leading-relaxed">
+            Check live delivery status, manage returns, and discover everyday essentials—all in one place.
+          </p>
+
+          <!-- Order / Tracking Code Search Form -->
+          <form id="trackingForm" action="/track" method="get" class="mt-8 max-w-md">
+            <div class="glass rounded-full p-1.5 pl-4 flex items-center gap-2 focus-within:border-white/50 transition">
+              <svg class="w-4 h-4 text-white/70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                id="trackingInput"
+                name="code"
+                type="text"
+                placeholder="Order ID or tracking code"
+                class="w-full bg-transparent text-[13px] font-light text-white placeholder-white/60 focus:outline-none py-1.5"
+                autocomplete="off"
+              />
+              <button
+                type="submit"
+                class="bg-white text-neutral-900 rounded-full px-5 py-2 text-xs font-normal hover:bg-neutral-100 transition shrink-0"
+              >
+                Track
+              </button>
+            </div>
+          </form>
+
+          <!-- Tracking Feedback -->
+          <div id="trackingResult" class="hidden mt-4 max-w-md glass rounded-2xl p-4 text-white fade-in"></div>
+        </div>
+
+        <!-- Generic Info Card -->
+        <div class="glass rounded-2xl p-5 text-white w-full sm:max-w-[320px] fade-in">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </div>
+            <div>
+              <div class="text-sm font-normal">Global carrier coverage</div>
+              <div class="text-xs font-light text-white/70 mt-0.5">Instant updates from dispatch to doorstep</div>
+            </div>
+          </div>
+          <div class="mt-4 pt-4 border-t border-white/15 flex items-center justify-between text-xs font-light text-white/80">
+            <span>Free 30-day returns</span>
+            <span>24/7 support</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Category Links -->
+    <div class="relative z-10 w-full">
+      <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 pb-7">
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="#categories" class="glass bg-white/20 rounded-full px-4 py-1.5 text-xs font-light text-white hover:bg-white/30 transition">All categories</a>
+          <a href="#categories" class="glass rounded-full px-4 py-1.5 text-xs font-light text-white/85 hover:bg-white/20 transition">Tech & Audio</a>
+          <a href="#categories" class="glass rounded-full px-4 py-1.5 text-xs font-light text-white/85 hover:bg-white/20 transition">Apparel</a>
+          <a href="#categories" class="glass rounded-full px-4 py-1.5 text-xs font-light text-white/85 hover:bg-white/20 transition">Home & Living</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUICK STATS -->
+  <section class="w-full bg-white border-b border-neutral-100">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-8 sm:py-10">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8" data-stagger>
+        <div data-reveal>
+          <div class="text-lg font-normal text-neutral-900">Free shipping</div>
+          <p class="text-xs font-light text-neutral-500 mt-1">On orders over $50</p>
+        </div>
+        <div data-reveal>
+          <div class="text-lg font-normal text-neutral-900">30-day returns</div>
+          <p class="text-xs font-light text-neutral-500 mt-1">Easy, prepaid drop-off</p>
+        </div>
+        <div data-reveal>
+          <div class="text-lg font-normal text-neutral-900">Live updates</div>
+          <p class="text-xs font-light text-neutral-500 mt-1">SMS & email alerts</p>
+        </div>
+        <div data-reveal>
+          <div class="text-lg font-normal text-neutral-900">24/7 support</div>
+          <p class="text-xs font-light text-neutral-500 mt-1">Instant order help</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how-it-works" class="w-full bg-white scroll-mt-20">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-14 sm:py-20">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4" data-reveal>
+        <div>
+          <span class="inline-block rounded-full border border-neutral-200 px-3.5 py-1 text-[11px] font-light text-neutral-500">Process</span>
+          <h2 class="mt-3 text-2xl sm:text-3xl font-light tracking-tight text-neutral-900">How tracking works</h2>
+        </div>
+        <p class="text-xs sm:text-sm font-light text-neutral-500 max-w-xs leading-relaxed">
+          Follow every shipment from checkout to delivery in three simple steps.
+        </p>
+      </div>
+
+      <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-5" data-stagger>
+        <div data-reveal class="rounded-2xl border border-neutral-200/80 bg-[#fafafa] p-6 sm:p-7">
+          <div class="w-9 h-9 rounded-full bg-white border border-neutral-200/80 flex items-center justify-center text-xs font-normal text-neutral-900">01</div>
+          <h3 class="mt-5 text-[15px] font-normal text-neutral-900">Enter your tracking ID</h3>
+          <p class="mt-2 text-xs font-light text-neutral-500 leading-relaxed">
+            Paste the order ID or carrier tracking code from your confirmation email into the search bar above.
+          </p>
+        </div>
+
+        <div data-reveal class="rounded-2xl border border-neutral-200/80 bg-[#fafafa] p-6 sm:p-7">
+          <div class="w-9 h-9 rounded-full bg-white border border-neutral-200/80 flex items-center justify-center text-xs font-normal text-neutral-900">02</div>
+          <h3 class="mt-5 text-[15px] font-normal text-neutral-900">Get real-time updates</h3>
+          <p class="mt-2 text-xs font-light text-neutral-500 leading-relaxed">
+            See every scan, transit milestone, and estimated delivery window as your package moves toward you.
+          </p>
+        </div>
+
+        <div data-reveal class="rounded-2xl border border-neutral-200/80 bg-[#fafafa] p-6 sm:p-7">
+          <div class="w-9 h-9 rounded-full bg-white border border-neutral-200/80 flex items-center justify-center text-xs font-normal text-neutral-900">03</div>
+          <h3 class="mt-5 text-[15px] font-normal text-neutral-900">Manage returns easily</h3>
+          <p class="mt-2 text-xs font-light text-neutral-500 leading-relaxed">
+            Need a different size or refund? Start a hassle-free return within 30 days with prepaid drop-off options.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHOP CATEGORIES (DARK SECTION) -->
+  <section id="categories" class="w-full bg-surface text-white scroll-mt-20">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-14 sm:py-20">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4" data-reveal>
+        <div>
+          <span class="inline-block rounded-full border border-white/20 px-3.5 py-1 text-[11px] font-light text-white/70">Shop</span>
+          <h2 class="mt-3 text-2xl sm:text-3xl font-light tracking-tight">Popular categories</h2>
+        </div>
+        <a href="#" class="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-white/25 px-4 py-2 text-xs font-light text-white/90 hover:bg-white/10 transition">
+          <span>Browse all</span>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
+        </a>
+      </div>
+
+      <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-5" data-stagger>
+        <article data-reveal="scale" class="relative overflow-hidden rounded-2xl h-72 p-5 flex flex-col justify-between group">
+          <img src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=900&q=80" alt="Tech & Audio" class="absolute inset-0 w-full h-full object-cover transition duration-500 group-hover:scale-105" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10"></div>
+          <span class="relative z-10 self-start glass rounded-full px-3 py-1 text-[10px] font-light">New arrivals</span>
+          <div class="relative z-10">
+            <h3 class="text-[15px] font-normal">Tech & Audio</h3>
+            <p class="text-xs font-light text-white/70 mt-1">Headphones, chargers & smart gear</p>
+          </div>
+        </article>
+
+        <article data-reveal="scale" class="relative overflow-hidden rounded-2xl h-72 p-5 flex flex-col justify-between group">
+          <img src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=900&q=80" alt="Apparel & Footwear" class="absolute inset-0 w-full h-full object-cover transition duration-500 group-hover:scale-105" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10"></div>
+          <span class="relative z-10 self-start glass rounded-full px-3 py-1 text-[10px] font-light">Trending</span>
+          <div class="relative z-10">
+            <h3 class="text-[15px] font-normal">Apparel & Footwear</h3>
+            <p class="text-xs font-light text-white/70 mt-1">Everyday wear, sneakers & accessories</p>
+          </div>
+        </article>
+
+        <article data-reveal="scale" class="relative overflow-hidden rounded-2xl h-72 p-5 flex flex-col justify-between group">
+          <img src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=900&q=80" alt="Home & Living" class="absolute inset-0 w-full h-full object-cover transition duration-500 group-hover:scale-105" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/10"></div>
+          <span class="relative z-10 self-start glass rounded-full px-3 py-1 text-[10px] font-light">Best sellers</span>
+          <div class="relative z-10">
+            <h3 class="text-[15px] font-normal">Home & Living</h3>
+            <p class="text-xs font-light text-white/70 mt-1">Minimal decor, lighting & kitchenware</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHOPPING PERKS / FEATURES -->
+  <section id="features" class="w-full bg-[#fafafa] scroll-mt-20">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-14 sm:py-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+        <div class="lg:col-span-5" data-reveal>
+          <span class="inline-block rounded-full border border-neutral-200 px-3.5 py-1 text-[11px] font-light text-neutral-500">
+            Why ShopTrack
+          </span>
+          <h2 class="mt-4 text-2xl sm:text-3xl font-light tracking-tight leading-tight text-neutral-900">
+            Shopping made<br />effortless & clear
+          </h2>
+          <p class="mt-3 text-sm font-light text-neutral-500 max-w-xs leading-relaxed">
+            No guessing where your package is or digging through old emails for receipts.
+          </p>
+          <img
+            src="https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=900&q=80"
+            alt="Delivered packages"
+            class="mt-7 w-full h-52 sm:h-56 object-cover rounded-2xl"
+          />
+        </div>
+
+        <div class="lg:col-span-7 divide-y divide-neutral-200/80" data-stagger>
+          <div data-reveal class="flex items-start justify-between gap-4 py-6 first:pt-0 group">
+            <div class="flex gap-5 sm:gap-8">
+              <span class="text-xs font-light text-neutral-400 pt-1">01</span>
+              <div>
+                <h3 class="text-sm sm:text-[15px] font-normal text-neutral-900">Real-time package tracking</h3>
+                <p class="text-xs font-light text-neutral-500 mt-1 leading-relaxed">Instant status from warehouse pack-out to doorstep drop-off.</p>
+              </div>
+            </div>
+            <span class="w-8 h-8 rounded-full bg-accent text-white flex items-center justify-center shrink-0 transition group-hover:scale-105">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
+            </span>
+          </div>
+
+          <div data-reveal class="flex items-start justify-between gap-4 py-6 group">
+            <div class="flex gap-5 sm:gap-8">
+              <span class="text-xs font-light text-neutral-400 pt-1">02</span>
+              <div>
+                <h3 class="text-sm sm:text-[15px] font-normal text-neutral-900">One-click returns & exchanges</h3>
+                <p class="text-xs font-light text-neutral-500 mt-1 leading-relaxed">Generate a prepaid return label in seconds—no printing required.</p>
+              </div>
+            </div>
+            <span class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center shrink-0 transition group-hover:bg-accent">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
+            </span>
+          </div>
+
+          <div data-reveal class="flex items-start justify-between gap-4 py-6 group">
+            <div class="flex gap-5 sm:gap-8">
+              <span class="text-xs font-light text-neutral-400 pt-1">03</span>
+              <div>
+                <h3 class="text-sm sm:text-[15px] font-normal text-neutral-900">Delivery alerts your way</h3>
+                <p class="text-xs font-light text-neutral-500 mt-1 leading-relaxed">Choose SMS, email, or push notifications for every milestone.</p>
+              </div>
+            </div>
+            <span class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center shrink-0 transition group-hover:bg-accent">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
+            </span>
+          </div>
+
+          <div data-reveal class="flex items-start justify-between gap-4 py-6 last:pb-0 group">
+            <div class="flex gap-5 sm:gap-8">
+              <span class="text-xs font-light text-neutral-400 pt-1">04</span>
+              <div>
+                <h3 class="text-sm sm:text-[15px] font-normal text-neutral-900">Buyer protection</h3>
+                <p class="text-xs font-light text-neutral-500 mt-1 leading-relaxed">Every order is protected against loss, theft, or transit damage.</p>
+              </div>
+            </div>
+            <span class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center shrink-0 transition group-hover:bg-accent">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="w-full bg-white scroll-mt-20">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-14 sm:py-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+        <div class="lg:col-span-4" data-reveal>
+          <span class="inline-block rounded-full border border-neutral-200 px-3.5 py-1 text-[11px] font-light text-neutral-500">Help</span>
+          <h2 class="mt-3 text-2xl sm:text-3xl font-light tracking-tight text-neutral-900">Common questions</h2>
+          <p class="mt-3 text-xs sm:text-sm font-light text-neutral-500 leading-relaxed">
+            Answers about tracking orders, returns, and delivery times.
+          </p>
+        </div>
+
+        <div class="lg:col-span-8 divide-y divide-neutral-200/80" data-stagger>
+          <div data-reveal class="faq-item py-5 first:pt-0">
+            <button type="button" class="faq-trigger w-full flex items-center justify-between gap-4 text-left">
+              <span class="text-sm font-normal text-neutral-900">Where do I find my order ID or tracking code?</span>
+              <span class="faq-icon text-neutral-400 text-lg font-light transition-transform duration-200">+</span>
+            </button>
+            <div class="faq-content">
+              <p class="pt-2.5 text-xs font-light text-neutral-500 leading-relaxed">
+                Your order ID is sent in your confirmation email and SMS right after checkout.
+              </p>
+            </div>
+          </div>
+
+          <div data-reveal class="faq-item py-5">
+            <button type="button" class="faq-trigger w-full flex items-center justify-between gap-4 text-left">
+              <span class="text-sm font-normal text-neutral-900">How do I return or exchange an item?</span>
+              <span class="faq-icon text-neutral-400 text-lg font-light transition-transform duration-200">+</span>
+            </button>
+            <div class="faq-content">
+              <p class="pt-2.5 text-xs font-light text-neutral-500 leading-relaxed">
+                Returns are free within 30 days of delivery. Look up your order above and select the return option to get a prepaid QR code.
+              </p>
+            </div>
+          </div>
+
+          <div data-reveal class="faq-item py-5">
+            <button type="button" class="faq-trigger w-full flex items-center justify-between gap-4 text-left">
+              <span class="text-sm font-normal text-neutral-900">What if my package says delivered but I didn't receive it?</span>
+              <span class="faq-icon text-neutral-400 text-lg font-light transition-transform duration-200">+</span>
+            </button>
+            <div class="faq-content">
+              <p class="pt-2.5 text-xs font-light text-neutral-500 leading-relaxed">
+                Check with neighbors or your building lobby first. If it hasn't turned up within 24 hours, reach out to support and we'll send a replacement or refund.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEWSLETTER / ALERTS CTA -->
+  <section class="w-full bg-surface text-white">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-14 sm:py-16">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6" data-reveal>
+        <div class="max-w-lg">
+          <h2 class="text-2xl sm:text-3xl font-light tracking-tight">Get delivery alerts & exclusive drops</h2>
+          <p class="mt-2.5 text-sm font-light text-white/70">
+            Stay updated on new arrivals, seasonal sales, and instant order notifications.
+          </p>
+        </div>
+        <form id="newsletterForm" action="/subscribe" method="post" class="flex flex-col sm:flex-row gap-2.5 w-full lg:w-auto">
+          <input
+            type="email"
+            name="email"
+            required
+            placeholder="you@email.com"
+            class="glass rounded-full px-5 py-2.5 text-xs font-light text-white placeholder-white/55 focus:outline-none focus:border-white/50 sm:w-64"
+          />
+          <button type="submit" class="bg-white text-neutral-900 rounded-full px-6 py-2.5 text-xs font-normal hover:bg-neutral-100 transition shrink-0">
+            Subscribe
+          </button>
+        </form>
+      </div>
+      <p id="newsletterMsg" class="hidden mt-4 text-xs font-light text-emerald-300">
+        You're all set! Watch your inbox for updates and order alerts.
+      </p>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="w-full bg-white border-t border-neutral-200/80" data-reveal>
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-12">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-8 border-b border-neutral-200/80">
+        <div class="lg:col-span-4">
+          <a href="/" class="inline-flex items-center gap-2.5 text-neutral-900">
+            <div class="w-7 h-7 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-900">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                <path d="M3 6h18M16 10a4 4 0 0 1-8 0" />
+              </svg>
+            </div>
+            <span class="text-base font-normal tracking-tight">Shop<span class="font-medium">Track</span></span>
+          </a>
+          <p class="mt-3 text-xs font-light text-neutral-500 leading-relaxed max-w-xs">
+            Your everyday storefront and live package tracker in one clean, simple experience.
+          </p>
+        </div>
+
+        <div class="lg:col-span-2">
+          <h4 class="text-xs font-normal text-neutral-900 mb-3">Shop</h4>
+          <ul class="space-y-2 text-xs font-light text-neutral-500">
+            <li><a href="#categories" class="hover:text-neutral-900 transition">Tech & Audio</a></li>
+            <li><a href="#categories" class="hover:text-neutral-900 transition">Apparel</a></li>
+            <li><a href="#categories" class="hover:text-neutral-900 transition">Home & Living</a></li>
+            <li><a href="#categories" class="hover:text-neutral-900 transition">New Arrivals</a></li>
+          </ul>
+        </div>
+
+        <div class="lg:col-span-3">
+          <h4 class="text-xs font-normal text-neutral-900 mb-3">Customer Care</h4>
+          <ul class="space-y-2 text-xs font-light text-neutral-500">
+            <li><a href="#top" class="hover:text-neutral-900 transition">Track an Order</a></li>
+            <li><a href="#faq" class="hover:text-neutral-900 transition">Returns & Exchanges</a></li>
+            <li><a href="#faq" class="hover:text-neutral-900 transition">Shipping Info</a></li>
+          </ul>
+        </div>
+
+        <div class="lg:col-span-3">
+          <h4 class="text-xs font-normal text-neutral-900 mb-3">Support</h4>
+          <ul class="space-y-2 text-xs font-light text-neutral-500">
+            <li><a href="mailto:support@shoptrack.com" class="hover:text-neutral-900 transition">support@shoptrack.com</a></li>
+            <li>+1 (800) 555-0192</li>
+            <li>Daily · 8:00 AM – 10:00 PM EST</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[11px] font-light text-neutral-400">
+        <span>© 2026 ShopTrack. All rights reserved.</span>
+        <div class="flex items-center gap-5">
+          <a href="#" class="hover:text-neutral-700 transition">Privacy</a>
+          <a href="#" class="hover:text-neutral-700 transition">Terms</a>
+          <button type="button" id="openCookiesBtn" class="hover:text-neutral-700 transition">Cookies</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- GESTURE-DISMISSIBLE COOKIE CONSENT BANNER -->
+  <aside
+    id="cookieBanner"
+    role="dialog"
+    aria-label="Cookie preferences"
+    class="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-6 sm:bottom-6 z-50 max-w-md w-auto sm:w-full rounded-3xl bg-neutral-950/90 text-white border border-white/15 shadow-2xl backdrop-blur-2xl p-5 translate-y-[140%] opacity-0 pointer-events-none"
+  >
+    <!-- Drag handle gesture indicator -->
+    <div id="cookieDragHandle" class="flex flex-col items-center pb-3 -mt-1 cursor-grab active:cursor-grabbing select-none">
+      <span class="w-10 h-1 rounded-full bg-white/25"></span>
+      <span class="sr-only">Drag down or sideways to dismiss with essential cookies only</span>
+    </div>
+
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-normal tracking-tight">Cookie preferences</h3>
+        <p class="mt-1 text-xs font-light text-white/70 leading-relaxed">
+          We use essential cookies to keep order tracking running, and optional cookies to improve your experience.
+        </p>
+      </div>
+      <button
+        type="button"
+        id="cookieManageBtn"
+        class="shrink-0 rounded-full border border-white/20 px-3 py-1 text-[11px] font-light text-white/80 hover:bg-white/10 transition"
+      >
+        Manage
+      </button>
+    </div>
+
+    <!-- Expandable granular toggles -->
+    <div id="cookieSettings" class="hidden mt-4 pt-3.5 border-t border-white/10 space-y-3 text-xs font-light">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="text-white font-normal">Essential</div>
+          <div class="text-[11px] text-white/55">Tracking lookup & security</div>
+        </div>
+        <span class="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] text-white/80">Always on</span>
+      </div>
+
+      <label class="flex items-center justify-between gap-3 cursor-pointer">
+        <div>
+          <div class="text-white font-normal">Analytics</div>
+          <div class="text-[11px] text-white/55">Helps us improve page speed</div>
+        </div>
+        <input id="cookieAnalytics" type="checkbox" class="accent-white w-4 h-4 rounded" checked />
+      </label>
+
+      <label class="flex items-center justify-between gap-3 cursor-pointer">
+        <div>
+          <div class="text-white font-normal">Personalization</div>
+          <div class="text-[11px] text-white/55">Category & alert recommendations</div>
+        </div>
+        <input id="cookieMarketing" type="checkbox" class="accent-white w-4 h-4 rounded" />
+      </label>
+    </div>
+
+    <div class="mt-4 flex items-center gap-2">
+      <button
+        type="button"
+        id="cookieEssentialBtn"
+        class="flex-1 rounded-full border border-white/20 py-2 text-xs font-light text-white/90 hover:bg-white/10 transition"
+      >
+        Essential only
+      </button>
+      <button
+        type="button"
+        id="cookieAcceptBtn"
+        class="flex-1 rounded-full bg-white text-neutral-950 py-2 text-xs font-normal hover:bg-neutral-100 transition"
+      >
+        Accept all
+      </button>
+    </div>
+    <p class="mt-2.5 text-center text-[10px] font-light text-white/45">
+      Tip: Swipe down or sideways on the handle to save essential only.
+    </p>
+  </aside>
+
+  <script>
+    // Smooth polymorphic header transition on scroll
+    const siteHeader = document.getElementById('siteHeader');
+    let scrollTicking = false;
+
+    function syncHeaderPolymorphism() {
+      const shouldMorph = window.scrollY > 48;
+      siteHeader.classList.toggle('is-polymorphic', shouldMorph);
+      scrollTicking = false;
+    }
+
+    window.addEventListener('scroll', () => {
+      if (!scrollTicking) {
+        window.requestAnimationFrame(syncHeaderPolymorphism);
+        scrollTicking = true;
+      }
+    }, { passive: true });
+    syncHeaderPolymorphism();
+
+    // Scroll reveal with IntersectionObserver
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const revealEls = document.querySelectorAll('[data-reveal]');
+
+    document.querySelectorAll('[data-stagger]').forEach((group) => {
+      const children = group.querySelectorAll('[data-reveal]');
+      children.forEach((child, i) => {
+        child.style.setProperty('--reveal-delay', `${Math.min(i * 80, 320)}ms`);
+      });
+    });
+
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+      revealEls.forEach((el) => el.classList.add('is-visible'));
+    } else {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+      );
+      revealEls.forEach((el) => observer.observe(el));
+    }
+
+    // Generic tracking form handler (connect to your backend API here)
+    const trackingForm = document.getElementById('trackingForm');
+    const trackingInput = document.getElementById('trackingInput');
+    const trackingResult = document.getElementById('trackingResult');
+
+    trackingForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = trackingInput.value.trim();
+      trackingResult.classList.remove('hidden', 'fade-in');
+      void trackingResult.offsetWidth;
+
+      if (!code) {
+        trackingResult.innerHTML = `<p class="text-xs font-light text-white/80">Please enter an order ID or tracking code.</p>`;
+      } else {
+        trackingResult.innerHTML = `
+          <div class="text-xs font-normal">Checking status for "${code}"</div>
+          <p class="mt-1 text-[11px] font-light text-white/70">No shipment was found matching that code. Connect this form to your order API to display live results.</p>
+        `;
+      }
+
+      trackingResult.classList.add('fade-in');
+    });
+
+    // FAQ accordion
+    document.querySelectorAll('.faq-trigger').forEach((trigger) => {
+      trigger.addEventListener('click', () => {
+        const item = trigger.closest('.faq-item');
+        const isOpen = item.classList.contains('open');
+        document.querySelectorAll('.faq-item').forEach((el) => el.classList.remove('open'));
+        if (!isOpen) item.classList.add('open');
+      });
+    });
+
+    // Newsletter form
+    document.getElementById('newsletterForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      document.getElementById('newsletterMsg').classList.remove('hidden');
+      e.target.reset();
+    });
+
+    // Mobile menu
+    const menuBtn = document.getElementById('menuBtn');
+    const mobileMenu = document.getElementById('mobileMenu');
+    menuBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+
+    // Cookie consent gesture + persistence logic
+    const COOKIE_KEY = 'shoptrack_cookie_consent';
+    const cookieBanner = document.getElementById('cookieBanner');
+    const cookieDragHandle = document.getElementById('cookieDragHandle');
+    const cookieManageBtn = document.getElementById('cookieManageBtn');
+    const cookieSettings = document.getElementById('cookieSettings');
+    const cookieAnalytics = document.getElementById('cookieAnalytics');
+    const cookieMarketing = document.getElementById('cookieMarketing');
+    const cookieAcceptBtn = document.getElementById('cookieAcceptBtn');
+    const cookieEssentialBtn = document.getElementById('cookieEssentialBtn');
+    const openCookiesBtn = document.getElementById('openCookiesBtn');
+
+    function writeConsentCookie(payload) {
+      const value = encodeURIComponent(JSON.stringify(payload));
+      const maxAge = 60 * 60 * 24 * 365;
+      document.cookie = `${COOKIE_KEY}=${value}; max-age=${maxAge}; path=/; SameSite=Lax`;
+      try {
+        localStorage.setItem(COOKIE_KEY, JSON.stringify(payload));
+      } catch (_) {}
+    }
+
+    function readConsent() {
+      try {
+        const saved = localStorage.getItem(COOKIE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (_) {}
+      const match = document.cookie.match(new RegExp(`(?:^|; )${COOKIE_KEY}=([^;]*)`));
+      if (match) {
+        try {
+          return JSON.parse(decodeURIComponent(match[1]));
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    function applyConsent(consent) {
+      window.shopTrackConsent = consent;
+      document.dispatchEvent(new CustomEvent('shoptrack:consent', { detail: consent }));
+    }
+
+    function showCookieBanner() {
+      const current = readConsent();
+      if (current) {
+        cookieAnalytics.checked = Boolean(current.analytics);
+        cookieMarketing.checked = Boolean(current.marketing);
+      }
+      cookieBanner.classList.remove('pointer-events-none');
+      requestAnimationFrame(() => {
+        cookieBanner.style.transform = '';
+        cookieBanner.classList.remove('translate-y-[140%]', 'opacity-0');
+        cookieBanner.classList.add('translate-y-0', 'opacity-100');
+      });
+    }
+
+    function hideCookieBanner(dismissX = 0, dismissY = 140) {
+      cookieBanner.classList.remove('is-dragging', 'translate-y-0');
+      cookieBanner.style.transform = `translate3d(${dismissX}px, ${dismissY}%, 0)`;
+      cookieBanner.classList.add('opacity-0', 'pointer-events-none');
+      cookieSettings.classList.add('hidden');
+    }
+
+    function saveConsent({ analytics, marketing }, dismissX = 0) {
+      const payload = {
+        essential: true,
+        analytics: Boolean(analytics),
+        marketing: Boolean(marketing),
+        updatedAt: new Date().toISOString(),
+      };
+      writeConsentCookie(payload);
+      applyConsent(payload);
+      hideCookieBanner(dismissX, 140);
+    }
+
+    cookieManageBtn.addEventListener('click', () => {
+      const isOpen = !cookieSettings.classList.contains('hidden');
+      cookieSettings.classList.toggle('hidden', isOpen);
+      cookieManageBtn.textContent = isOpen ? 'Manage' : 'Hide';
+    });
+
+    cookieAcceptBtn.addEventListener('click', () => {
+      const customOpen = !cookieSettings.classList.contains('hidden');
+      saveConsent({
+        analytics: customOpen ? cookieAnalytics.checked : true,
+        marketing: customOpen ? cookieMarketing.checked : true,
+      });
+    });
+
+    cookieEssentialBtn.addEventListener('click', () => {
+      cookieAnalytics.checked = false;
+      cookieMarketing.checked = false;
+      saveConsent({ analytics: false, marketing: false });
+    });
+
+    openCookiesBtn.addEventListener('click', () => {
+      cookieManageBtn.textContent = 'Hide';
+      cookieSettings.classList.remove('hidden');
+      showCookieBanner();
+    });
+
+    // Pointer swipe/drag gesture on the banner to dismiss (saves essential only)
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let currentDx = 0;
+    let currentDy = 0;
+    let isDragging = false;
+
+    cookieDragHandle.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      currentDx = 0;
+      currentDy = 0;
+      cookieDragHandle.setPointerCapture(e.pointerId);
+      cookieBanner.classList.add('is-dragging');
+    });
+
+    cookieDragHandle.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      currentDx = e.clientX - dragStartX;
+      currentDy = Math.max(0, e.clientY - dragStartY);
+      const opacity = Math.max(0.35, 1 - Math.hypot(currentDx, currentDy) / 260);
+      cookieBanner.style.transform = `translate3d(${currentDx}px, ${currentDy}px, 0)`;
+      cookieBanner.style.opacity = String(opacity);
+    });
+
+    function endDrag() {
+      if (!isDragging) return;
+      isDragging = false;
+      cookieBanner.classList.remove('is-dragging');
+      cookieBanner.style.opacity = '';
+
+      const dismissedDown = currentDy > 72;
+      const dismissedSide = Math.abs(currentDx) > 110;
+
+      if (dismissedDown || dismissedSide) {
+        saveConsent(
+          { analytics: false, marketing: false },
+          dismissedSide ? Math.sign(currentDx) * 140 : 0
+        );
+      } else {
+        cookieBanner.style.transform = '';
+      }
+    }
+
+    cookieDragHandle.addEventListener('pointerup', endDrag);
+    cookieDragHandle.addEventListener('pointercancel', endDrag);
+
+    // Initialize consent state on load
+    const existingConsent = readConsent();
+    if (existingConsent) {
+      applyConsent(existingConsent);
+    } else {
+      window.setTimeout(showCookieBanner, 650);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Track Package — ShopTrack</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            accent: '#3371B8',
+            surface: '#161618',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #ffffff;
+      -webkit-font-smoothing: antialiased;
+    }
+    .glass {
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+    }
+
+    /* Scroll progress */
+    #scrollProgress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 100%;
+      z-index: 50;
+      transform-origin: left center;
+      transform: scaleX(0);
+      background: linear-gradient(90deg, #3371B8 0%, #60a5fa 60%, #161618 100%);
+      pointer-events: none;
+    }
+
+    /* Polymorphic sticky header */
+    #siteHeader {
+      transition:
+        background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        backdrop-filter 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        -webkit-backdrop-filter 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      border-bottom: 1px solid transparent;
+    }
+    #siteHeader .header-inner {
+      transition: padding 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #siteHeader .brand-link,
+    #siteHeader .header-nav,
+    #siteHeader .header-cta,
+    #siteHeader #menuBtn {
+      transition:
+        color 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #siteHeader.is-polymorphic {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-bottom-color: rgba(23, 23, 23, 0.08);
+      box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.14);
+    }
+    #siteHeader.is-polymorphic .header-inner {
+      padding-top: 0.75rem;
+      padding-bottom: 0.75rem;
+    }
+    #siteHeader.is-polymorphic .brand-link {
+      color: #171717;
+    }
+    #siteHeader.is-polymorphic .brand-badge {
+      background: rgba(255, 255, 255, 0.8);
+      border-color: rgba(23, 23, 23, 0.12);
+      color: #171717;
+    }
+    #siteHeader.is-polymorphic .header-nav {
+      background: rgba(255, 255, 255, 0.6);
+      border-color: rgba(23, 23, 23, 0.08);
+      color: #404040;
+    }
+    #siteHeader.is-polymorphic .header-cta {
+      background: #161618;
+      color: #ffffff;
+    }
+    #siteHeader.is-polymorphic #menuBtn {
+      background: rgba(255, 255, 255, 0.8);
+      border-color: rgba(23, 23, 23, 0.12);
+      color: #171717;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Scroll reveal */
+    [data-reveal] {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: var(--reveal-delay, 0ms);
+    }
+    [data-reveal].is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      #scrollProgress { display: none; }
+      #siteHeader, #siteHeader *, [data-reveal] { transition: none !important; }
+      [data-reveal] { opacity: 1; transform: none; }
+      .fade-in { animation: none; }
+    }
+  </style>
+</head>
+<body class="text-neutral-900 overflow-x-hidden">
+
+  <div id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- HEADER -->
+  <header id="siteHeader" class="fixed top-0 inset-x-0 z-40 w-full">
+    <div class="header-inner max-w-7xl mx-auto flex items-center justify-between px-5 sm:px-8 lg:px-12 pt-5 pb-4">
+      <a href="index.html" class="brand-link flex items-center gap-2.5 text-white">
+        <div class="brand-badge w-8 h-8 rounded-full glass flex items-center justify-center">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <path d="M3 6h18M16 10a4 4 0 0 1-8 0" />
+          </svg>
+        </div>
+        <span class="text-base sm:text-lg font-normal tracking-tight">Shop<span class="font-medium">Track</span></span>
+      </a>
+
+      <nav class="header-nav hidden md:flex items-center gap-7 glass rounded-full px-7 py-2.5 text-[13px] font-light text-white/90">
+        <a href="index.html#orders" class="hover:opacity-75 transition">My Orders</a>
+        <a href="index.html#categories" class="hover:opacity-75 transition">Shop</a>
+        <a href="index.html#features" class="hover:opacity-75 transition">Perks</a>
+        <a href="track.html" class="text-white font-normal">Track</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <a href="index.html#orders" class="header-cta hidden sm:inline-flex items-center gap-2 bg-white text-neutral-900 rounded-full px-5 py-2.5 text-[13px] font-normal hover:opacity-90 transition">
+          <span>View orders</span>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
+        </a>
+        <button id="menuBtn" aria-label="Toggle menu" class="md:hidden glass rounded-full w-10 h-10 flex items-center justify-center text-white">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobileMenu" class="hidden md:hidden mx-5 mb-4 glass rounded-2xl p-4 text-white text-sm font-light space-y-3">
+      <a href="index.html#orders" class="block hover:opacity-80">My Orders</a>
+      <a href="index.html#categories" class="block hover:opacity-80">Shop</a>
+      <a href="index.html#features" class="block hover:opacity-80">Perks</a>
+      <a href="track.html" class="block font-normal">Track</a>
+    </div>
+  </header>
+
+  <!-- TRACK HERO (Single Search Input) -->
+  <section class="relative w-full min-h-[58vh] flex items-center overflow-hidden pt-24 pb-16">
+    <img
+      src="https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=1800&q=80"
+      alt="Package tracking"
+      class="absolute inset-0 w-full h-full object-cover"
+    />
+    <div class="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/65 to-slate-950/85"></div>
+
+    <div class="relative z-10 w-full max-w-3xl mx-auto px-5 sm:px-8 text-center text-white fade-in">
+      <span class="inline-block glass rounded-full px-4 py-1 text-[11px] font-light text-white/85">
+        Live Shipment Lookup
+      </span>
+      <h1 class="mt-4 text-3xl sm:text-5xl font-light tracking-tight">
+        Track your package
+      </h1>
+      <p class="mt-3 text-sm sm:text-base font-light text-white/75 max-w-md mx-auto">
+        Paste your tracking code or order ID to view real-time checkpoint updates.
+      </p>
+
+      <!-- Single Tracking Code Input -->
+      <form id="trackForm" class="mt-8 max-w-xl mx-auto">
+        <div class="glass rounded-full p-1.5 pl-5 flex items-center gap-2 focus-within:border-white/55 transition">
+          <svg class="w-4 h-4 text-white/70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            id="trackInput"
+            type="text"
+            required
+            aria-label="Tracking code"
+            placeholder="Enter tracking code"
+            class="w-full bg-transparent text-sm font-light text-white placeholder-white/60 focus:outline-none py-2"
+            autocomplete="off"
+          />
+          <button
+            type="submit"
+            class="bg-white text-neutral-900 rounded-full px-6 py-2.5 text-xs sm:text-[13px] font-normal hover:bg-neutral-100 transition shrink-0"
+          >
+            Track
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- TRACKING RESULT & TIMELINE -->
+  <main class="w-full bg-white min-h-[36vh]">
+    <div class="max-w-4xl mx-auto px-5 sm:px-8 py-12 sm:py-16">
+      <!-- Empty state -->
+      <div id="emptyState" class="text-center py-8" data-reveal>
+        <p class="text-sm font-light text-neutral-500">
+          Enter a tracking code above to inspect shipment milestones, carrier location, and estimated delivery.
+        </p>
+      </div>
+
+      <!-- Result panel -->
+      <div id="resultPanel" class="hidden space-y-6 fade-in">
+        <div class="rounded-3xl border border-neutral-200/80 bg-[#fafafa] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div class="flex items-center gap-4">
+            <img id="resImg" src="" alt="" class="w-16 h-16 rounded-2xl object-cover shrink-0 bg-neutral-200" />
+            <div>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span id="resCode" class="text-base font-normal text-neutral-900"></span>
+                <span id="resBadge" class="rounded-full px-3 py-0.5 text-[11px] font-normal bg-blue-50 text-accent"></span>
+              </div>
+              <p id="resItem" class="text-sm font-light text-neutral-600 mt-1"></p>
+              <p id="resCarrier" class="text-xs font-light text-neutral-400 mt-0.5"></p>
+            </div>
+          </div>
+          <div class="sm:text-right">
+            <div class="text-[11px] font-light text-neutral-400">Estimated delivery</div>
+            <div id="resEta" class="text-base font-normal text-neutral-900 mt-0.5"></div>
+          </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="rounded-2xl border border-neutral-200/80 bg-white p-6">
+          <div class="flex items-center justify-between text-xs font-light text-neutral-500 mb-2.5">
+            <span id="resLocation"></span>
+            <span id="resPct" class="text-neutral-900 font-normal"></span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-neutral-100 overflow-hidden">
+            <div id="resBar" class="h-full rounded-full bg-accent transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Checkpoint timeline -->
+        <div class="rounded-2xl border border-neutral-200/80 bg-white p-6 sm:p-8">
+          <h2 class="text-sm font-normal text-neutral-900 mb-6">Shipment checkpoints</h2>
+          <ol id="resTimeline" class="space-y-6 border-l border-neutral-200 ml-2 pl-6"></ol>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="w-full bg-white border-t border-neutral-200/80" data-reveal>
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-12 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-light text-neutral-500">
+      <div class="flex items-center gap-2 text-neutral-900">
+        <span class="font-normal">Shop<span class="font-medium">Track</span></span>
+        <span class="text-neutral-300">·</span>
+        <span class="text-neutral-400 text-[11px]">© 2026 ShopTrack</span>
+      </div>
+      <div class="flex items-center gap-6">
+        <a href="index.html" class="hover:text-neutral-900 transition">Home</a>
+        <a href="index.html#orders" class="hover:text-neutral-900 transition">My Orders</a>
+        <a href="index.html#faq" class="hover:text-neutral-900 transition">Help</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Header polymorphism + progress
+    const siteHeader = document.getElementById('siteHeader');
+    const scrollProgress = document.getElementById('scrollProgress');
+    let ticking = false;
+
+    function syncScroll() {
+      const y = window.scrollY;
+      const max = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+      siteHeader.classList.toggle('is-polymorphic', y > 36);
+      if (scrollProgress && !prefersReducedMotion) {
+        scrollProgress.style.transform = `scaleX(${Math.min(Math.max(y / max, 0), 1)})`;
+      }
+      ticking = false;
+    }
+    window.addEventListener('scroll', () => {
+      if (!ticking) {
+        requestAnimationFrame(syncScroll);
+        ticking = true;
+      }
+    }, { passive: true });
+    syncScroll();
+
+    // Reveal observer
+    const reveals = document.querySelectorAll('[data-reveal]');
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+      reveals.forEach((el) => el.classList.add('is-visible'));
+    } else {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-visible');
+            io.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      reveals.forEach((el) => io.observe(el));
+    }
+
+    // Tracking records
+    const records = {
+      'ORD-90421': {
+        item: 'Running Sneakers · Size 10 · 1 item',
+        carrier: 'ShopTrack Express · 1Z999AA10123456784',
+        status: 'Out for delivery',
+        badgeClass: 'bg-blue-50 text-accent',
+        eta: 'Today, by 5:00 PM',
+        location: 'Brooklyn Distribution Hub',
+        progress: 92,
+        img: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=240&q=80',
+        events: [
+          { time: 'Today · 8:15 AM', place: 'Brooklyn Distribution Hub', text: 'Out for delivery with courier' },
+          { time: 'Yesterday · 11:40 PM', place: 'Newark Sorting Facility', text: 'Departed regional sort center' },
+          { time: 'Dec 21 · 4:20 PM', place: 'Fulfillment Center #3', text: 'Package scanned and loaded' },
+        ],
+      },
+      'ORD-78215': {
+        item: 'Wireless Headphones · Matte Black',
+        carrier: 'ShopTrack Ground · 1Z999AA10123456912',
+        status: 'In transit',
+        badgeClass: 'bg-amber-50 text-amber-700',
+        eta: 'Dec 26, 2026',
+        location: 'Newark Sorting Facility',
+        progress: 64,
+        img: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=240&q=80',
+        events: [
+          { time: 'Dec 23 · 6:05 AM', place: 'Newark Sorting Facility', text: 'Arrived at transit hub' },
+          { time: 'Dec 22 · 2:10 PM', place: 'Chicago Hub', text: 'In transit to East Coast' },
+          { time: 'Dec 21 · 9:00 AM', place: 'Fulfillment Center #1', text: 'Label created and packed' },
+        ],
+      },
+      'ORD-65098': {
+        item: 'Minimalist Watch · Silver Mesh',
+        carrier: 'ShopTrack Express · 1Z999AA10123456205',
+        status: 'Delivered',
+        badgeClass: 'bg-emerald-50 text-emerald-700',
+        eta: 'Dec 21, 2026',
+        location: 'Left at front porch',
+        progress: 100,
+        img: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=240&q=80',
+        events: [
+          { time: 'Dec 21 · 3:42 PM', place: 'Front Porch', text: 'Delivered and photo confirmed' },
+          { time: 'Dec 21 · 9:12 AM', place: 'Local Depot', text: 'Out for delivery' },
+          { time: 'Dec 19 · 5:00 PM', place: 'Fulfillment Center #2', text: 'Shipped' },
+        ],
+      },
+    };
+
+    const form = document.getElementById('trackForm');
+    const input = document.getElementById('trackInput');
+    const emptyState = document.getElementById('emptyState');
+    const resultPanel = document.getElementById('resultPanel');
+
+    function renderTracking(raw) {
+      const code = raw.trim().toUpperCase();
+      if (!code) return;
+
+      const rec = records[code] || {
+        item: 'Standard Parcel',
+        carrier: 'ShopTrack Network',
+        status: 'In transit',
+        badgeClass: 'bg-neutral-100 text-neutral-700',
+        eta: '2–4 business days',
+        location: 'Regional Hub',
+        progress: 45,
+        img: 'https://images.unsplash.com/photo-1566576912321-d58ddd7a6088?auto=format&fit=crop&w=240&q=80',
+        events: [
+          { time: 'Today', place: 'Regional Hub', text: 'Shipment received and queued for linehaul' },
+          { time: 'Yesterday', place: 'Origin Depot', text: 'Accepted by carrier' },
+        ],
+      };
+
+      emptyState.classList.add('hidden');
+      resultPanel.classList.remove('hidden', 'fade-in');
+      void resultPanel.offsetWidth;
+
+      document.getElementById('resCode').textContent = code;
+      document.getElementById('resItem').textContent = rec.item;
+      document.getElementById('resCarrier').textContent = rec.carrier;
+      document.getElementById('resEta').textContent = rec.eta;
+      document.getElementById('resLocation').textContent = rec.location;
+      document.getElementById('resPct').textContent = `${rec.progress}%`;
+      document.getElementById('resBar').style.width = `${rec.progress}%`;
+
+      const badge = document.getElementById('resBadge');
+      badge.textContent = rec.status;
+      badge.className = `rounded-full px-3 py-0.5 text-[11px] font-normal ${rec.badgeClass}`;
+
+      const img = document.getElementById('resImg');
+      img.src = rec.img;
+      img.alt = rec.item;
+
+      const timeline = document.getElementById('resTimeline');
+      timeline.innerHTML = rec.events.map((ev, idx) => `
+        <li class="relative">
+          <span class="absolute -left-[29px] top-1.5 w-2.5 h-2.5 rounded-full ${idx === 0 ? 'bg-accent ring-4 ring-blue-50' : 'bg-neutral-300'}"></span>
+          <div class="text-xs font-normal text-neutral-900">${ev.text}</div>
+          <div class="text-[11px] font-light text-neutral-400 mt-0.5">${ev.place} · ${ev.time}</div>
+        </li>
+      `).join('');
+
+      resultPanel.classList.add('fade-in');
+      history.replaceState(null, '', `?code=${encodeURIComponent(code)}`);
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      renderTracking(input.value);
+    });
+
+    // Auto-load if ?code= is in the URL
+    const params = new URLSearchParams(window.location.search);
+    const initialCode = params.get('code');
+    if (initialCode) {
+      input.value = initialCode;
+      renderTracking(initialCode);
+    }
+
+    // Mobile menu
+    document.getElementById('menuBtn').addEventListener('click', () => {
+      document.getElementById('mobileMenu').classList.toggle('hidden');
+    });
+  </script>
+</body>
+</html>
