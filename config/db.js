@@ -1,4 +1,9 @@
 const mongoose = require('mongoose');
+const dns = require('node:dns');
+
+// Prefer Google Public DNS for MongoDB SRV lookups, then fall back to system resolvers.
+const systemDnsServers = dns.getServers();
+dns.setServers([...new Set(['8.8.8.8', '8.8.4.4', ...systemDnsServers])]);
 
 const MONGODB_URI = process.env.MONGODB_URI;
 

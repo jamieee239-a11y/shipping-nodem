@@ -239,7 +239,7 @@
           </p>
 
           <!-- Order / Tracking Code Search Form -->
-          <form id="trackingForm" action="/track" method="get" class="mt-8 max-w-md">
+          <form id="orders" action="/trackingresults" method="get" class="mt-8 max-w-md scroll-mt-24">
             <div class="glass rounded-full p-1.5 pl-4 flex items-center gap-2 focus-within:border-white/50 transition">
               <svg class="w-4 h-4 text-white/70 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <circle cx="11" cy="11" r="7" />
@@ -249,6 +249,7 @@
                 id="trackingInput"
                 name="code"
                 type="text"
+                required
                 placeholder="Order ID or tracking code"
                 class="w-full bg-transparent text-[13px] font-light text-white placeholder-white/60 focus:outline-none py-1.5"
                 autocomplete="off"
@@ -262,8 +263,6 @@
             </div>
           </form>
 
-          <!-- Tracking Feedback -->
-          <div id="trackingResult" class="hidden mt-4 max-w-md glass rounded-2xl p-4 text-white fade-in"></div>
         </div>
 
         <!-- Generic Info Card -->
@@ -755,29 +754,6 @@
       );
       revealEls.forEach((el) => observer.observe(el));
     }
-
-    // Generic tracking form handler (connect to your backend API here)
-    const trackingForm = document.getElementById('trackingForm');
-    const trackingInput = document.getElementById('trackingInput');
-    const trackingResult = document.getElementById('trackingResult');
-
-    trackingForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const code = trackingInput.value.trim();
-      trackingResult.classList.remove('hidden', 'fade-in');
-      void trackingResult.offsetWidth;
-
-      if (!code) {
-        trackingResult.innerHTML = `<p class="text-xs font-light text-white/80">Please enter an order ID or tracking code.</p>`;
-      } else {
-        trackingResult.innerHTML = `
-          <div class="text-xs font-normal">Checking status for "${code}"</div>
-          <p class="mt-1 text-[11px] font-light text-white/70">No shipment was found matching that code. Connect this form to your order API to display live results.</p>
-        `;
-      }
-
-      trackingResult.classList.add('fade-in');
-    });
 
     // FAQ accordion
     document.querySelectorAll('.faq-trigger').forEach((trigger) => {

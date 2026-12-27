@@ -152,7 +152,7 @@
   <!-- POLYMORPHIC HEADER -->
   <header id="siteHeader" class="fixed top-0 inset-x-0 z-40 w-full">
     <div class="header-inner max-w-5xl mx-auto flex items-center justify-between px-5 sm:px-8 pt-5 pb-4">
-      <a href="index.html" class="brand-link flex items-center gap-2.5 text-white">
+      <a href="/" class="brand-link flex items-center gap-2.5 text-white">
         <div class="brand-badge w-8 h-8 rounded-full glass flex items-center justify-center">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
@@ -163,14 +163,14 @@
       </a>
 
       <nav class="header-nav hidden md:flex items-center gap-7 glass rounded-full px-7 py-2 text-[13px] font-light text-white/90">
-        <a href="index.html#orders" class="hover:opacity-75 transition">My Orders</a>
-        <a href="index.html#categories" class="hover:opacity-75 transition">Shop</a>
-        <a href="index.html#features" class="hover:opacity-75 transition">Perks</a>
+        <a href="/#orders" class="hover:opacity-75 transition">My Orders</a>
+        <a href="/#categories" class="hover:opacity-75 transition">Shop</a>
+        <a href="/#features" class="hover:opacity-75 transition">Perks</a>
         <a href="#lookup" class="text-white font-normal">Track</a>
       </nav>
 
       <div class="flex items-center gap-2">
-        <a href="index.html#orders" class="header-cta hidden sm:inline-flex items-center gap-2 bg-white text-neutral-900 rounded-full px-5 py-2 text-[13px] font-normal hover:opacity-90 transition">
+        <a href="/#orders" class="header-cta hidden sm:inline-flex items-center gap-2 bg-white text-neutral-900 rounded-full px-5 py-2 text-[13px] font-normal hover:opacity-90 transition">
           <span>View orders</span>
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 17 17 7M7 7h10v10"/></svg>
         </a>
@@ -181,9 +181,9 @@
     </div>
 
     <div id="mobileMenu" class="hidden md:hidden mx-5 mb-4 glass rounded-2xl p-4 text-white text-sm font-light space-y-3">
-      <a href="index.html#orders" class="block hover:opacity-80">My Orders</a>
-      <a href="index.html#categories" class="block hover:opacity-80">Shop</a>
-      <a href="index.html#features" class="block hover:opacity-80">Perks</a>
+      <a href="/#orders" class="block hover:opacity-80">My Orders</a>
+      <a href="/#categories" class="block hover:opacity-80">Shop</a>
+      <a href="/#features" class="block hover:opacity-80">Perks</a>
       <a href="#lookup" class="block font-normal">Track</a>
     </div>
   </header>
@@ -328,39 +328,7 @@
           </div>
           <p id="feeNote" class="text-xs font-light text-neutral-500 mt-1"></p>
         </div>
-        <button id="toggleAdminFeeBtn" type="button" class="rounded-full border border-neutral-200 px-4 py-1.5 text-xs font-light text-neutral-700 hover:bg-neutral-50 transition">
-          Admin: Update fee
-        </button>
       </div>
-
-      <form id="adminFeeForm" class="hidden pt-4 border-t border-neutral-100 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-        <div class="sm:col-span-3">
-          <label for="feeCurrencyInput" class="block text-[11px] text-neutral-400 mb-1">Currency</label>
-          <input id="feeCurrencyInput" type="text" maxlength="6" class="w-full rounded-xl border border-neutral-200 px-3 py-2 text-xs focus:outline-none focus:border-accent" />
-        </div>
-        <div class="sm:col-span-3">
-          <label for="feeValueInput" class="block text-[11px] text-neutral-400 mb-1">Amount due</label>
-          <input id="feeValueInput" type="number" step="0.01" min="0" class="w-full rounded-xl border border-neutral-200 px-3 py-2 text-xs focus:outline-none focus:border-accent" />
-        </div>
-        <div class="sm:col-span-3">
-          <label for="feeStatusSelect" class="block text-[11px] text-neutral-400 mb-1">Payment status</label>
-          <select id="feeStatusSelect" class="w-full rounded-xl border border-neutral-200 px-3 py-2 text-xs bg-white focus:outline-none focus:border-accent">
-            <option value="Pending">Pending</option>
-            <option value="Due on delivery">Due on delivery</option>
-            <option value="Paid">Paid</option>
-            <option value="Waived">Waived</option>
-          </select>
-        </div>
-        <div class="sm:col-span-3 flex gap-2">
-          <button type="submit" class="w-full rounded-xl bg-neutral-900 text-white px-4 py-2 text-xs font-normal hover:bg-neutral-800 transition">
-            Save fee
-          </button>
-        </div>
-        <div class="sm:col-span-12">
-          <label for="feeNoteInput" class="block text-[11px] text-neutral-400 mb-1">Admin breakdown / note</label>
-          <input id="feeNoteInput" type="text" placeholder="e.g. Customs clearance + handling" class="w-full rounded-xl border border-neutral-200 px-3 py-2 text-xs focus:outline-none focus:border-accent" />
-        </div>
-      </form>
     </section>
   </main>
 
@@ -373,8 +341,8 @@
         <span class="text-[11px] text-neutral-400">© 2026 ShopTrack</span>
       </div>
       <div class="flex items-center gap-6">
-        <a href="index.html" class="hover:text-neutral-900 transition">Home</a>
-        <a href="index.html#orders" class="hover:text-neutral-900 transition">My Orders</a>
+        <a href="/" class="hover:text-neutral-900 transition">Home</a>
+        <a href="/#orders" class="hover:text-neutral-900 transition">My Orders</a>
         <a href="#lookup" class="hover:text-neutral-900 transition">Track</a>
       </div>
     </div>
@@ -382,8 +350,6 @@
 
   <script>
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const STORAGE_KEY = 'shoptrack_admin_fees_v1';
-
     // Polymorphic header + scroll progress
     const siteHeader = document.getElementById('siteHeader');
     const scrollProgress = document.getElementById('scrollProgress');
@@ -461,23 +427,6 @@
       }[status] || 0;
     }
 
-    function loadSavedFees() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      } catch (_) {
-        return {};
-      }
-    }
-
-    function saveFeeOverride(code, feeObj) {
-      const all = loadSavedFees();
-      all[code] = feeObj;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
-      } catch (_) {}
-    }
-
-    let activeCode = '';
     let map, marker, line;
 
     function renderFeeUI(fee) {
@@ -494,11 +443,6 @@
         Pending: 'bg-amber-50 text-amber-700',
       };
       statusEl.className = `rounded-full px-2.5 py-0.5 text-[11px] font-normal ${styles[fee.status] || 'bg-neutral-100 text-neutral-700'}`;
-
-      document.getElementById('feeCurrencyInput').value = fee.currency || 'USD';
-      document.getElementById('feeValueInput').value = num.toFixed(2);
-      document.getElementById('feeStatusSelect').value = fee.status || 'Pending';
-      document.getElementById('feeNoteInput').value = fee.note || '';
     }
 
     function setProof(mode) {
@@ -526,8 +470,6 @@
     function render(shipment) {
       const code = String(shipment.trackingCode || '').trim().toUpperCase();
       if (!code) return;
-      activeCode = code;
-
       const products = (shipment.products || []).map((product) =>
         product.quantity > 1 ? `${product.name} × ${product.quantity}` : product.name
       );
@@ -583,9 +525,6 @@
         dest: toLatLng(shipment.receiver.location?.coordinates),
         timeline: shipment.timeline || [],
       };
-
-      const savedFees = loadSavedFees();
-      const effectiveFee = savedFees[code] || s.fee;
 
       const panel = document.getElementById('contentPanel');
       panel.classList.remove('fade-in');
@@ -674,28 +613,10 @@
         timeline.appendChild(emptyEvent);
       }
 
-      renderFeeUI(effectiveFee);
+      renderFeeUI(s.fee);
 
       panel.classList.add('fade-in');
     }
-
-    // Admin fee form controls
-    document.getElementById('toggleAdminFeeBtn').addEventListener('click', () => {
-      document.getElementById('adminFeeForm').classList.toggle('hidden');
-    });
-
-    document.getElementById('adminFeeForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const updated = {
-        currency: (document.getElementById('feeCurrencyInput').value || 'USD').trim(),
-        amount: Math.max(0, Number(document.getElementById('feeValueInput').value || 0)),
-        status: document.getElementById('feeStatusSelect').value,
-        note: document.getElementById('feeNoteInput').value.trim(),
-      };
-      saveFeeOverride(activeCode, updated);
-      renderFeeUI(updated);
-      document.getElementById('adminFeeForm').classList.add('hidden');
-    });
 
     document.getElementById('copyCodeBtn').addEventListener('click', async () => {
       const code = document.getElementById('shipCode').textContent;
