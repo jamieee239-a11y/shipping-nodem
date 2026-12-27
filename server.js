@@ -849,12 +849,17 @@ app.use((err, req, res, next) => {
   res.status(500).render('500', { title: 'Server Error' });
 });
 
-function start() {
+async function start() {
+  try {
+    await connectDB();
+  } catch (err) {
+    console.error('Failed to connect to MongoDB:', err.message);
+    process.exitCode = 1;
+    return;
+  }
+
   app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
-  });
-  connectDB().catch((err) => {
-    console.error('Failed to connect to MongoDB:', err.message);
   });
 }
 
