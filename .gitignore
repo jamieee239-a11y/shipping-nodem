@@ -1,5 +1,4 @@
 node_modules/
 .env
 public/uploads/
-public/js/admin-uploads.bundle.js
 *.log

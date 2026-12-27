@@ -8,7 +8,6 @@ const multer = require('multer');
 
 dotenv.config();
 
-const { handleUpload } = require('@vercel/blob/client');
 const { connectDB, disconnectDB, mongoose } = require('./config/db');
 const { Shipment, TIMELINE_EVENTS } = require('./models/shipment');
 const { SiteSettings } = require('./models/site-settings');
@@ -435,11 +434,11 @@ function validateUploadSizes(files) {
   }
 }
 
-function applyUploadedProof(data, files, clientUploaded = false) {
+function applyUploadedProof(data, files) {
   files.forEach((file) => {
     data.proof[file.fieldname === 'photo' ? 'photoUrl' : 'videoUrl'] = `/uploads/${file.filename}`;
   });
-  if (files.length > 0 || clientUploaded) data.proof.capturedAt = new Date();
+  if (files.length > 0) data.proof.capturedAt = new Date();
   return data;
 }
 
@@ -513,54 +512,6 @@ app.post('/admin/login', (req, res) => {
   res.setHeader('Set-Cookie',
     `${ADMIN_SESSION_COOKIE}=${expiresAt}.${signature}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${ADMIN_SESSION_MAX_AGE_SECONDS}${secure}`);
   res.redirect('/admin');
-});
-
-app.post('/api/blob-upload', async (req, res) => {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    return res.status(503).json({ error: 'Blob storage is not configured. Set BLOB_READ_WRITE_TOKEN.' });
-  }
-
-  try {
-    const result = await handleUpload({
-      body: req.body,
-      request: req,
-      onBeforeGenerateToken: async (pathname, clientPayload) => {
-        if (!isAdminAuthenticated(req)) {
-          throw new Error('Admin authentication is required to upload files.');
-        }
-
-        let payload;
-        try {
-          payload = JSON.parse(clientPayload || '{}');
-        } catch {
-          throw new Error('The upload request is invalid.');
-        }
-        const { field } = payload;
-        if (field !== 'photo' && field !== 'video') {
-          throw new Error('Choose a supported photo or video upload.');
-        }
-
-        const prefix = `shipment-proof/${field}/`;
-        const filename = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : '';
-        const extension = path.extname(filename).toLowerCase();
-        if (!/^[a-zA-Z0-9._-]{1,180}$/.test(filename)
-          || filename.includes('..')
-          || !Object.values(UPLOAD_TYPES[field]).includes(extension)) {
-          throw new Error('The upload filename or format is invalid.');
-        }
-
-        return {
-          allowedContentTypes: Object.keys(UPLOAD_TYPES[field]),
-          maximumSizeInBytes: field === 'photo' ? 10 * 1024 * 1024 : 100 * 1024 * 1024,
-          addRandomSuffix: true,
-        };
-      },
-    });
-    res.json(result);
-  } catch (err) {
-    console.error('Vercel Blob upload request failed:', err.message);
-    res.status(400).json({ error: 'Upload could not be authorized. Check the admin session and Blob configuration.' });
-  }
 });
 
 app.use('/admin', requireAdmin);
@@ -739,11 +690,7 @@ app.post('/admin/shipments', requireDatabase, handleProofUpload, async (req, res
   try {
     if (req.uploadError) throw req.uploadError;
     validateUploadSizes(files);
-    const data = applyUploadedProof(
-      await shipmentFromForm(req.body),
-      files,
-      req.body.proofUploaded === '1'
-    );
+    const data = applyUploadedProof(await shipmentFromForm(req.body), files);
     const shipment = new Shipment(data);
     shipment.addEvent(shipment.status, 'Shipment created', {
       location: shipment.currentLocation?.name,
@@ -812,11 +759,8 @@ app.post('/admin/shipments/:id', requireDatabase, handleProofUpload, async (req,
       ? [...shipment.currentLocation.coordinates]
       : undefined;
     const updatedData = await shipmentFromForm(req.body);
-    const clientUploaded = req.body.proofUploaded === '1';
-    if (files.length === 0 && !clientUploaded) {
-      updatedData.proof.capturedAt = shipment.proof?.capturedAt;
-    }
-    Object.assign(shipment, applyUploadedProof(updatedData, files, clientUploaded));
+    if (files.length === 0) updatedData.proof.capturedAt = shipment.proof?.capturedAt;
+    Object.assign(shipment, applyUploadedProof(updatedData, files));
     const eventDescription = readText(req.body.eventDescription);
     const eventLocation = readText(req.body.eventLocation);
     const eventTimestamp = readEventTimestamp(req.body);
@@ -991,11 +935,11 @@ app.post('/admin/shipments/:id/components/:component', requireDatabase, handlePr
         photoUrl: readText(req.body.proof && req.body.proof.photoUrl),
         videoUrl: readText(req.body.proof && req.body.proof.videoUrl),
         note: readText(req.body.proof && req.body.proof.note),
-        ...(files.length === 0 && req.body.proofUploaded !== '1' && shipment.proof?.capturedAt
+        ...(files.length === 0 && shipment.proof?.capturedAt
           ? { capturedAt: shipment.proof.capturedAt }
           : {}),
       };
-      const data = applyUploadedProof({ proof }, files, req.body.proofUploaded === '1');
+      const data = applyUploadedProof({ proof }, files);
       shipment.fee = {
         currency: readText(req.body.fee && req.body.fee.currency) || 'USD',
         amount: readNumber(req.body.fee && req.body.fee.amount, 'Fee amount', { min: 0 }) ?? 0,

@@ -182,9 +182,8 @@
 
     <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
       <h2 class="mb-1 text-xl font-medium">Fees and delivery proof</h2>
-      <p class="mb-4 text-sm text-slate-500">Uploaded media is stored in Vercel Blob and displayed on the public tracking page.</p>
+      <p class="mb-4 text-sm text-slate-500">Photos and videos are saved in <code>public/uploads</code> and served on tracking pages. Vercel storage may be read-only or temporary, and requests are limited to 4.5 MB; use a persistent writable-disk host for reliable local uploads.</p>
       <form method="post" action="/admin/shipments/<%= data._id %>/components/proof" enctype="multipart/form-data">
-        <input type="hidden" name="proofUploaded" value="<%= value('proofUploaded', '0') %>" />
         <div class="grid gap-4 sm:grid-cols-2">
           <label class="text-sm font-normal">Currency
             <input name="fee[currency]" maxlength="3" value="<%= value('fee.currency', fee.currency || 'USD') %>" class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
@@ -216,7 +215,6 @@
             <input id="videoUpload" type="file" name="video" accept="video/mp4,video/webm,video/quicktime" class="mt-1.5 block w-full text-sm font-normal text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-normal" />
             <span class="mt-1 block text-xs font-normal text-slate-500">MP4, WebM, or MOV; max 100 MB.</span>
           </label>
-          <p data-upload-feedback class="text-sm text-slate-600 sm:col-span-2" aria-live="polite"></p>
           <div class="grid gap-4 sm:col-span-2 sm:grid-cols-2">
             <div>
               <p class="mb-1.5 text-xs font-normal text-slate-500">Photo preview</p>
@@ -345,6 +343,5 @@
       preview.classList.remove('hidden');
     });
   </script>
-  <script src="/js/admin-uploads.bundle.js" defer></script>
 </body>
 </html>
