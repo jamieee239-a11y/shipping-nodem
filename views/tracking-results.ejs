@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shipment Tracker — ShopTrack</title>
+  <title>Shipment Tracker — <%= siteSettings.siteName %></title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -159,7 +159,7 @@
             <path d="M3 6h18M16 10a4 4 0 0 1-8 0" />
           </svg>
         </div>
-        <span class="text-base sm:text-lg font-normal tracking-tight">Shop<span class="font-medium">Track</span></span>
+        <span class="text-base sm:text-lg font-normal tracking-tight"><%= siteSettings.siteName %></span>
       </a>
 
       <nav class="header-nav hidden md:flex items-center gap-7 glass rounded-full px-7 py-2 text-[13px] font-light text-white/90">
@@ -336,14 +336,15 @@
   <footer class="w-full bg-white border-t border-neutral-200 mt-10">
     <div class="max-w-4xl mx-auto px-5 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs font-light text-neutral-500">
       <div class="flex items-center gap-2 text-neutral-900">
-        <span class="font-normal">Shop<span class="font-medium">Track</span></span>
+        <span class="font-normal"><%= siteSettings.siteName %></span>
         <span class="text-neutral-300">·</span>
-        <span class="text-[11px] text-neutral-400">© 2026 ShopTrack</span>
+        <span class="text-[11px] text-neutral-400">© 2026 <%= siteSettings.siteName %></span>
       </div>
       <div class="flex items-center gap-6">
         <a href="/" class="hover:text-neutral-900 transition">Home</a>
         <a href="/#orders" class="hover:text-neutral-900 transition">My Orders</a>
         <a href="#lookup" class="hover:text-neutral-900 transition">Track</a>
+        <a href="mailto:<%= siteSettings.contactEmail %>" class="hover:text-neutral-900 transition">Contact</a>
       </div>
     </div>
   </footer>
@@ -635,5 +636,6 @@
       render(shipmentRecord);
     }
   </script>
+  <%- include('partials/smartsupp') %>
 </body>
 </html>

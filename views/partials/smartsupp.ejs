@@ -1,0 +1,4 @@
+<% if (typeof siteSettings !== 'undefined' && siteSettings.smartsuppCode) { %>
+  <%# The embed is intentionally raw: trusted code entered by an authenticated administrator. %>
+  <%- siteSettings.smartsuppCode %>
+<% } %>

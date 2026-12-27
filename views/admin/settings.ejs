@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= title %> | <%= siteSettings.siteName %></title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+  <%- include('partials/sidebar', { activePage }) %>
+  <main class="mx-auto max-w-4xl px-5 py-7 md:ml-64 md:px-8 md:py-10">
+    <header class="mb-7">
+      <p class="text-sm text-slate-500">Store configuration</p>
+      <h1 class="mt-1 text-3xl font-medium tracking-tight">Site settings</h1>
+    </header>
+
+    <% if (error) { %>
+      <div class="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert"><%= error %></div>
+    <% } %>
+    <% if (success) { %>
+      <div class="mb-5 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status"><%= success %></div>
+    <% } %>
+
+    <form method="post" action="/admin/settings" class="space-y-6">
+      <section class="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div>
+          <h2 class="text-lg font-medium">Store identity</h2>
+          <p class="mt-1 text-sm text-slate-500">These details appear on the storefront and tracking pages.</p>
+        </div>
+        <label class="block text-sm font-normal">Site name
+          <input name="siteName" required maxlength="80" value="<%= settings.siteName %>" class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" />
+        </label>
+        <label class="block text-sm font-normal">Contact email
+          <input type="email" name="contactEmail" required maxlength="254" value="<%= settings.contactEmail %>" class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" />
+        </label>
+      </section>
+
+      <section class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div>
+          <h2 class="text-lg font-medium">Smartsupp live chat</h2>
+          <p class="mt-1 text-sm text-slate-500">Paste the complete embed snippet from your Smartsupp dashboard. Leave blank to disable the chat widget.</p>
+        </div>
+        <label class="block text-sm font-normal">Smartsupp embed code
+          <textarea name="smartsuppCode" rows="12" maxlength="10000" spellcheck="false" class="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-mono text-xs font-normal"><%= settings.smartsuppCode %></textarea>
+        </label>
+        <p class="text-xs text-amber-700">This code runs on public storefront and tracking pages. Only paste the trusted embed code from your Smartsupp account.</p>
+      </section>
+
+      <div class="flex justify-end">
+        <button type="submit" class="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-normal text-white hover:bg-blue-800">Save settings</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

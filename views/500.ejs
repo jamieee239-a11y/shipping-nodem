@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title><%= title %> | ShippingByN</title>
+    <title><%= title %> | <%= siteSettings.siteName %></title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -12,6 +12,8 @@
       <h1><%= title %></h1>
       <p>Something went wrong.</p>
       <p><a href="/">Back to home</a></p>
+      <p><a href="mailto:<%= siteSettings.contactEmail %>"><%= siteSettings.contactEmail %></a></p>
     </main>
+    <%- include('partials/smartsupp') %>
   </body>
 </html>

@@ -8,13 +8,23 @@ const multer = require('multer');
 
 dotenv.config();
 
+const { handleUpload } = require('@vercel/blob/client');
 const { connectDB, disconnectDB, mongoose } = require('./config/db');
 const { Shipment, TIMELINE_EVENTS } = require('./models/shipment');
+const { SiteSettings } = require('./models/site-settings');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const SHIPMENT_STATUSES = TIMELINE_EVENTS;
 const UPLOAD_DIRECTORY = path.join(__dirname, 'public', 'uploads');
+const ADMIN_SESSION_COOKIE = 'shoptrack_admin';
+const ADMIN_SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
+const DEFAULT_SITE_SETTINGS = Object.freeze({
+  siteName: 'ShopTrack',
+  contactEmail: 'support@shoptrack.com',
+  smartsuppCode: '',
+});
+const SITE_SETTINGS_CACHE_MS = 5000;
 const UPLOAD_TYPES = {
   photo: {
     'image/jpeg': '.jpg',
@@ -31,6 +41,9 @@ const GEOCODER_USER_AGENT = process.env.GEOCODER_USER_AGENT || 'ShippingByN/1.0'
 const GEOCODE_CACHE = new Map();
 let geocodeQueue = Promise.resolve();
 let lastGeocodeRequestAt = 0;
+let cachedSiteSettings = { ...DEFAULT_SITE_SETTINGS };
+let siteSettingsCacheExpiresAt = 0;
+let lastSiteSettingsUnavailableWarningAt = 0;
 
 class AdminFormError extends Error {}
 
@@ -63,11 +76,22 @@ const proofUpload = multer({
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+app.locals.siteSettings = cachedSiteSettings;
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(morgan('dev'));
+app.use(async (req, res, next) => {
+  res.locals.siteSettings = cachedSiteSettings;
+  if (req.path.startsWith('/api/')) return next();
+  try {
+    res.locals.siteSettings = await loadSiteSettings();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 
 function requireDatabase(req, res, next) {
   if (mongoose.connection.readyState !== 1) {
@@ -76,8 +100,98 @@ function requireDatabase(req, res, next) {
   next();
 }
 
+function safeStringEquals(left, right) {
+  const leftBuffer = Buffer.from(left);
+  const rightBuffer = Buffer.from(right);
+  return leftBuffer.length === rightBuffer.length
+    && crypto.timingSafeEqual(leftBuffer, rightBuffer);
+}
+
+function adminAuthConfigured() {
+  return Boolean(
+    process.env.ADMIN_EMAIL
+    && process.env.ADMIN_PASSWORD
+    && process.env.ADMIN_SESSION_SECRET
+    && process.env.ADMIN_SESSION_SECRET.length >= 32
+  );
+}
+
+function adminSessionSignature(expiresAt) {
+  return crypto.createHmac('sha256', process.env.ADMIN_SESSION_SECRET)
+    .update(`${expiresAt}:${process.env.ADMIN_EMAIL}:${process.env.ADMIN_PASSWORD}`)
+    .digest('base64url');
+}
+
+function isAdminAuthenticated(req) {
+  if (!adminAuthConfigured()) return false;
+  const cookiePrefix = `${ADMIN_SESSION_COOKIE}=`;
+  const cookie = (req.headers.cookie || '')
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(cookiePrefix));
+  if (!cookie) return false;
+
+  let token;
+  try {
+    token = decodeURIComponent(cookie.slice(cookiePrefix.length));
+  } catch {
+    return false;
+  }
+  const [expiresAtText, signature, extra] = token.split('.');
+  const expiresAt = Number(expiresAtText);
+  if (extra !== undefined || !Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) {
+    return false;
+  }
+  return safeStringEquals(signature || '', adminSessionSignature(expiresAtText));
+}
+
+function requireAdmin(req, res, next) {
+  if (isAdminAuthenticated(req)) return next();
+  res.redirect('/admin/login');
+}
+
 function readText(value) {
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function updateSiteSettingsCache(settings) {
+  cachedSiteSettings = {
+    siteName: settings?.siteName || DEFAULT_SITE_SETTINGS.siteName,
+    contactEmail: settings?.contactEmail || DEFAULT_SITE_SETTINGS.contactEmail,
+    smartsuppCode: settings?.smartsuppCode || '',
+  };
+  app.locals.siteSettings = cachedSiteSettings;
+  siteSettingsCacheExpiresAt = Date.now() + SITE_SETTINGS_CACHE_MS;
+  return cachedSiteSettings;
+}
+
+async function loadSiteSettings() {
+  if (Date.now() < siteSettingsCacheExpiresAt) return cachedSiteSettings;
+  if (mongoose.connection.readyState !== 1) {
+    if (Date.now() - lastSiteSettingsUnavailableWarningAt > 60_000) {
+      console.warn('MongoDB is disconnected; using cached/default site settings.');
+      lastSiteSettingsUnavailableWarningAt = Date.now();
+    }
+    return cachedSiteSettings;
+  }
+  const settings = await SiteSettings.findById('global').lean();
+  return updateSiteSettingsCache(settings);
+}
+
+function siteSettingsFromForm(body) {
+  const siteName = readText(body.siteName);
+  const contactEmail = readText(body.contactEmail).toLowerCase();
+  const smartsuppCode = typeof body.smartsuppCode === 'string' ? body.smartsuppCode.trim() : '';
+  if (!siteName || siteName.length > 80) {
+    throw new AdminFormError('Site name is required and must be 80 characters or fewer.');
+  }
+  if (contactEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+    throw new AdminFormError('Enter a valid contact email address.');
+  }
+  if (smartsuppCode.length > 10000) {
+    throw new AdminFormError('Smartsupp embed code must be 10,000 characters or fewer.');
+  }
+  return { siteName, contactEmail, smartsuppCode };
 }
 
 function readNumber(value, label, options = {}) {
@@ -321,11 +435,11 @@ function validateUploadSizes(files) {
   }
 }
 
-function applyUploadedProof(data, files) {
+function applyUploadedProof(data, files, clientUploaded = false) {
   files.forEach((file) => {
     data.proof[file.fieldname === 'photo' ? 'photoUrl' : 'videoUrl'] = `/uploads/${file.filename}`;
   });
-  if (files.length > 0) data.proof.capturedAt = new Date();
+  if (files.length > 0 || clientUploaded) data.proof.capturedAt = new Date();
   return data;
 }
 
@@ -358,9 +472,152 @@ function notFound(res, title) {
   return res.status(404).render('404', { title });
 }
 
+app.get('/admin/login', (req, res) => {
+  if (isAdminAuthenticated(req)) return res.redirect('/admin');
+  res.setHeader('Cache-Control', 'no-store');
+  const configured = adminAuthConfigured();
+  res.status(configured ? 200 : 503).render('admin/login', {
+    title: 'Admin Login',
+    error: configured
+      ? ''
+      : 'Admin login is not configured. Set ADMIN_EMAIL, ADMIN_PASSWORD, and an ADMIN_SESSION_SECRET with at least 32 characters.',
+    email: '',
+  });
+});
+
+app.post('/admin/login', (req, res) => {
+  if (!adminAuthConfigured()) {
+    return res.status(503).render('admin/login', {
+      title: 'Admin Login',
+      error: 'Admin login is not configured. Set ADMIN_EMAIL, ADMIN_PASSWORD, and an ADMIN_SESSION_SECRET with at least 32 characters.',
+      email: '',
+    });
+  }
+
+  const credentials = req.body || {};
+  const email = readText(credentials.email).toLowerCase();
+  const password = typeof credentials.password === 'string' ? credentials.password : '';
+  const expectedEmail = process.env.ADMIN_EMAIL.trim().toLowerCase();
+  if (!safeStringEquals(email, expectedEmail)
+    || !safeStringEquals(password, process.env.ADMIN_PASSWORD)) {
+    return res.status(401).render('admin/login', {
+      title: 'Admin Login',
+      error: 'Email or password is incorrect.',
+      email,
+    });
+  }
+
+  const expiresAt = Date.now() + ADMIN_SESSION_MAX_AGE_SECONDS * 1000;
+  const signature = adminSessionSignature(String(expiresAt));
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.setHeader('Set-Cookie',
+    `${ADMIN_SESSION_COOKIE}=${expiresAt}.${signature}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${ADMIN_SESSION_MAX_AGE_SECONDS}${secure}`);
+  res.redirect('/admin');
+});
+
+app.post('/api/blob-upload', async (req, res) => {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    return res.status(503).json({ error: 'Blob storage is not configured. Set BLOB_READ_WRITE_TOKEN.' });
+  }
+
+  try {
+    const result = await handleUpload({
+      body: req.body,
+      request: req,
+      onBeforeGenerateToken: async (pathname, clientPayload) => {
+        if (!isAdminAuthenticated(req)) {
+          throw new Error('Admin authentication is required to upload files.');
+        }
+
+        let payload;
+        try {
+          payload = JSON.parse(clientPayload || '{}');
+        } catch {
+          throw new Error('The upload request is invalid.');
+        }
+        const { field } = payload;
+        if (field !== 'photo' && field !== 'video') {
+          throw new Error('Choose a supported photo or video upload.');
+        }
+
+        const prefix = `shipment-proof/${field}/`;
+        const filename = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : '';
+        const extension = path.extname(filename).toLowerCase();
+        if (!/^[a-zA-Z0-9._-]{1,180}$/.test(filename)
+          || filename.includes('..')
+          || !Object.values(UPLOAD_TYPES[field]).includes(extension)) {
+          throw new Error('The upload filename or format is invalid.');
+        }
+
+        return {
+          allowedContentTypes: Object.keys(UPLOAD_TYPES[field]),
+          maximumSizeInBytes: field === 'photo' ? 10 * 1024 * 1024 : 100 * 1024 * 1024,
+          addRandomSuffix: true,
+        };
+      },
+    });
+    res.json(result);
+  } catch (err) {
+    console.error('Vercel Blob upload request failed:', err.message);
+    res.status(400).json({ error: 'Upload could not be authorized. Check the admin session and Blob configuration.' });
+  }
+});
+
+app.use('/admin', requireAdmin);
+
+app.post('/admin/logout', (req, res) => {
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.setHeader('Set-Cookie',
+    `${ADMIN_SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT${secure}`);
+  res.redirect('/admin/login');
+});
+
+app.get('/admin/settings', requireDatabase, async (req, res, next) => {
+  try {
+    res.render('admin/settings', {
+      title: 'Site Settings',
+      activePage: 'settings',
+      settings: await loadSiteSettings(),
+      error: '',
+      success: req.query.saved === '1' ? 'Site settings saved.' : '',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/admin/settings', requireDatabase, async (req, res, next) => {
+  try {
+    const settings = siteSettingsFromForm(req.body || {});
+    const savedSettings = await SiteSettings.findOneAndUpdate(
+      { _id: 'global' },
+      { $set: settings },
+      { new: true, upsert: true, runValidators: true }
+    ).lean();
+    updateSiteSettingsCache(savedSettings);
+    res.redirect('/admin/settings?saved=1');
+  } catch (err) {
+    if (err instanceof AdminFormError) {
+      const body = req.body || {};
+      return res.status(400).render('admin/settings', {
+        title: 'Site Settings',
+        activePage: 'settings',
+        settings: {
+          siteName: readText(body.siteName),
+          contactEmail: readText(body.contactEmail),
+          smartsuppCode: typeof body.smartsuppCode === 'string' ? body.smartsuppCode : '',
+        },
+        error: err.message,
+        success: '',
+      });
+    }
+    next(err);
+  }
+});
+
 // Landing page (index.ejs)
 app.get('/', (req, res) => {
-  res.render('index', { title: 'ShopTrack' });
+  res.render('index', { title: res.locals.siteSettings.siteName });
 });
 
 // Order tracking page
@@ -482,7 +739,11 @@ app.post('/admin/shipments', requireDatabase, handleProofUpload, async (req, res
   try {
     if (req.uploadError) throw req.uploadError;
     validateUploadSizes(files);
-    const data = applyUploadedProof(await shipmentFromForm(req.body), files);
+    const data = applyUploadedProof(
+      await shipmentFromForm(req.body),
+      files,
+      req.body.proofUploaded === '1'
+    );
     const shipment = new Shipment(data);
     shipment.addEvent(shipment.status, 'Shipment created', {
       location: shipment.currentLocation?.name,
@@ -551,8 +812,11 @@ app.post('/admin/shipments/:id', requireDatabase, handleProofUpload, async (req,
       ? [...shipment.currentLocation.coordinates]
       : undefined;
     const updatedData = await shipmentFromForm(req.body);
-    if (files.length === 0) updatedData.proof.capturedAt = shipment.proof?.capturedAt;
-    Object.assign(shipment, applyUploadedProof(updatedData, files));
+    const clientUploaded = req.body.proofUploaded === '1';
+    if (files.length === 0 && !clientUploaded) {
+      updatedData.proof.capturedAt = shipment.proof?.capturedAt;
+    }
+    Object.assign(shipment, applyUploadedProof(updatedData, files, clientUploaded));
     const eventDescription = readText(req.body.eventDescription);
     const eventLocation = readText(req.body.eventLocation);
     const eventTimestamp = readEventTimestamp(req.body);
@@ -727,11 +991,11 @@ app.post('/admin/shipments/:id/components/:component', requireDatabase, handlePr
         photoUrl: readText(req.body.proof && req.body.proof.photoUrl),
         videoUrl: readText(req.body.proof && req.body.proof.videoUrl),
         note: readText(req.body.proof && req.body.proof.note),
-        ...(files.length === 0 && shipment.proof?.capturedAt
+        ...(files.length === 0 && req.body.proofUploaded !== '1' && shipment.proof?.capturedAt
           ? { capturedAt: shipment.proof.capturedAt }
           : {}),
       };
-      const data = applyUploadedProof({ proof }, files);
+      const data = applyUploadedProof({ proof }, files, req.body.proofUploaded === '1');
       shipment.fee = {
         currency: readText(req.body.fee && req.body.fee.currency) || 'USD',
         amount: readNumber(req.body.fee && req.body.fee.amount, 'Fee amount', { min: 0 }) ?? 0,

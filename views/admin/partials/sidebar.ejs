@@ -1,6 +1,6 @@
 <aside class="bg-slate-950 text-white md:fixed md:inset-y-0 md:left-0 md:w-64">
   <div class="flex items-center justify-between px-5 py-4 md:px-6 md:py-6">
-    <a href="/admin" class="text-lg font-medium tracking-tight">ShopTrack <span class="text-blue-400">Admin</span></a>
+    <a href="/admin" class="text-lg font-medium tracking-tight"><%= siteSettings.siteName %> <span class="text-blue-400">Admin</span></a>
     <a href="/" class="text-xs text-slate-400 hover:text-white">Store</a>
   </div>
   <nav class="flex gap-2 overflow-x-auto px-4 pb-4 md:block md:space-y-1 md:px-3">
@@ -13,5 +13,11 @@
     <a href="/admin/shipments/new" class="block shrink-0 rounded-lg px-3 py-2 text-sm <%= activePage === 'create' ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-900' %>">
       Create shipment
     </a>
+    <a href="/admin/settings" class="block shrink-0 rounded-lg px-3 py-2 text-sm <%= activePage === 'settings' ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-900' %>">
+      Site settings
+    </a>
   </nav>
+  <form method="post" action="/admin/logout" class="px-4 pb-4 md:px-6">
+    <button type="submit" class="rounded-lg px-3 py-2 text-sm text-slate-300 hover:bg-slate-900 hover:text-white">Sign out</button>
+  </form>
 </aside>
